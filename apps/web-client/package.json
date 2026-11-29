@@ -11,6 +11,7 @@
     "e2e": "playwright test",
     "e2e:coverage": "playwright test -c playwright.coverage.config.ts",
     "preview": "vite preview",
+    "size": "size-limit",
     "start": "vite --port 5173",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
@@ -40,7 +41,46 @@
     "@prod-forge-todolist-frontend/test-data": "*",
     "@reduxjs/toolkit": "2.14.0",
     "@sentry/vite-plugin": "11.11.0",
+    "@size-limit/file": "14.3.0",
     "rollup-plugin-visualizer": "7.1.2",
+    "size-limit": "14.3.0",
     "tailwindcss": "4.3.4"
-  }
+  },
+  "size-limit": [
+    {
+      "name": "entry",
+      "path": "dist/static/index-*.js",
+      "limit": "300 kB"
+    },
+    {
+      "name": "home",
+      "path": "dist/static/home-*.js",
+      "limit": "50 kB"
+    },
+    {
+      "name": "login",
+      "path": "dist/static/login-*.js",
+      "limit": "50 kB"
+    },
+    {
+      "name": "register",
+      "path": "dist/static/register-*.js",
+      "limit": "50 kB"
+    },
+    {
+      "name": "todo-detail",
+      "path": "dist/static/todo-detail-*.js",
+      "limit": "50 kB"
+    },
+    {
+      "name": "not-found",
+      "path": "dist/static/not-found-*.js",
+      "limit": "30 kB"
+    },
+    {
+      "name": "all chunks",
+      "path": "dist/static/*.js",
+      "limit": "600 kB"
+    }
+  ]
 }

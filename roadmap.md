@@ -13,6 +13,5 @@ Open work only. Everything else is shipped, except that CI is disabled on purpos
 - Testing
   - A/B testing
   - Linux visual snapshots
-  - Performance budget with `size-limit`
 - Architecture Decisions
   - Cost analysis
