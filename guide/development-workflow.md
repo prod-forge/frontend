@@ -27,7 +27,7 @@ If a pull request changes how a component looks, the visual tests fail on purpos
 3. Commit the updated snapshots in the same pull request, so the reviewer sees the code and its visual result together.
 4. If the change is not intended, fix the code and leave the snapshots alone.
 
-Snapshots depend on the operating system, and today only `darwin` snapshots are stored. This and the Linux workflow are explained in [Design System](design-system.md#snapshots-are-per-platform). Never regenerate snapshots to make a failing test pass without looking at the diff: that is what the test is for.
+Snapshots depend on the operating system, and both `darwin` and `linux` snapshots are stored. On a Mac, `npm run test:visual:update` refreshes the `darwin` folder; the Linux folder is refreshed by `.github/workflows/update-visual-snapshots.yml`, as explained in [Design System](design-system.md#snapshots-are-per-platform). Never regenerate snapshots to make a failing test pass without looking at the diff: that is what the test is for.
 
 ## Storybook in Review
 
