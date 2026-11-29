@@ -83,11 +83,15 @@ The trade-off is that a fix waits for someone to run `npm run release`. For a te
 
 ## Storybook Deployment
 
-**Not done.** Storybook is the contract of the design system (see [Design System](design-system.md)), and it is only run locally. Publishing it would let designers and product people review a component without a setup. What it would take:
+Storybook is deployed as a static site by `.github/workflows/storybook.yml` ("Deploy Storybook"), using the same S3/CloudFront setup as the web client. It runs on push of release tags (`v*`, the same trigger as `cd.yml`) and on manual dispatch (`workflow_dispatch`), in the `prod` environment, on Node 24.21.0, and authenticates to AWS through OIDC with the same role and variables as `cd.yml` (`AWS_DEPLOY_ROLE_ARN`, `S3_WEB_CLIENT_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID`, `CLOUDFRONT_URL`). The steps in order:
 
-1. A job that runs `nx build-storybook ui-web` and uploads `storybook-static` to S3 under a prefix such as `storybook/` of the web-client bucket, or to a separate bucket.
-2. A CloudFront path or distribution for it, with access control if the components should not be public.
-3. A step in `cd.yml`, or a separate workflow that builds a preview per pull request, which is the more useful form for design review.
-4. A link from the pull request template to the preview.
+| Step                  | Command (short)                                    | Why it is in this place                                                                       |
+| --------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Build                 | `npm run storybook:build`                          | builds `packages/ui-web/storybook-static`                                             |
+| Deploy                | `s3 sync storybook-static` to `storybook/`         | the static site, next to the web client; `--delete` removes files of the previous build |
+| `index.html`          | `s3 cp` with `no-cache, no-store, must-revalidate` | replaces the immutable header that the sync gave to `index.html`                        |
+| Invalidate CloudFront | `create-invalidation --paths "/storybook/*"`       | edges stop serving the old build                                                      |
 
-None of this changes the application deployment, which is why it was left out.
+The deployed Storybook is at `<CLOUDFRONT_URL>/storybook/`, where `CLOUDFRONT_URL` is the `cloudfront_url` Terraform output stored as a GitHub variable (see [Configuration](configuration.md#github-variables-and-secrets)). It is linked from the [README](../README.md) and the [Design System](design-system.md) chapter, and the workflow prints the concrete URL in its run summary.
+
+Storybook is not versioned per release like the web client: there is no `releases/` archive for it, so the `storybook/` prefix always holds the latest released build. A preview per pull request (one path per pull request, linked from the pull request) is a possible follow-up; it is not part of this deployment.
