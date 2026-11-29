@@ -1,4 +1,4 @@
-import { sessionRestored, store } from '@prod-forge-todolist-frontend/core';
+import { selectStatus, sessionRestored, store } from '@prod-forge-todolist-frontend/core';
 import { applyTodosQuery, todos } from '@prod-forge-todolist-frontend/test-data';
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
 
@@ -37,7 +37,8 @@ describe('<TodosScreen />', () => {
       fetchMock.mockResolvedValueOnce(backendErrorResponse(500, 'INTERNAL_ERROR'));
       await renderSignedIn();
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load tasks.');
+      await waitFor(() => expect(selectStatus(store.getState())).toBe('error'));
+      expect(screen.getByRole('alert')).toHaveTextContent('Failed to load tasks.');
       expect(screen.getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
     });
 
@@ -46,7 +47,8 @@ describe('<TodosScreen />', () => {
       fetchMock.mockResolvedValueOnce(backendErrorResponse(500, 'INTERNAL_ERROR'));
       await renderSignedIn();
 
-      await user.press(await screen.findByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(selectStatus(store.getState())).toBe('error'));
+      await user.press(screen.getByRole('button', { name: 'Retry' }));
 
       expect(await screen.findAllByTestId('todo-row')).toHaveLength(firstPage.length);
       expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
