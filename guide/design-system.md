@@ -234,17 +234,14 @@ npm run test:visual:update    # regenerate snapshots after an intended change
 Font rendering differs between macOS and Linux, so a screenshot taken on one never matches the other within a 1% tolerance. The snapshot path is therefore tied to a platform:
 
 ```ts
-snapshotPathTemplate: 'visual-tests/snapshots/darwin/{testFileDir}/{arg}{ext}',
+snapshotPathTemplate: 'visual-tests/snapshots/{platform}/{testFileDir}/{arg}{ext}',
 ```
 
-Today only `visual-tests/snapshots/darwin/` exists in the repository, and the path is hardcoded. That means the visual tests work on a developer's Mac and would fail on a Linux CI runner. This is one of the reasons the frontend CI is currently disabled (`ci.yml` has `if: false`).
+Both `visual-tests/snapshots/darwin/` and `visual-tests/snapshots/linux/` are stored in the repository. Each OS reads only its own folder, so the visual tests run on a developer's Mac and on a Linux CI runner.
 
-Enabling it needs two changes:
+To refresh the Linux baselines, run `.github/workflows/update-visual-snapshots.yml` from the Actions tab: it is a `workflow_dispatch` job that runs `npm run test:visual:update` on `ubuntu-latest` and commits `packages/ui-web/visual-tests/snapshots/linux`. Never copy the `darwin` snapshots into the `linux` folder: the font rendering differs, so copied images would not match what Linux renders. To refresh the macOS baselines, run `npm run test:visual:update` on a Mac instead.
 
-1. Replace the hardcoded `darwin` in `snapshotPathTemplate` with `{platform}`, so each OS reads its own folder.
-2. Generate the Linux snapshots on Linux. `.github/workflows/update-visual-snapshots.yml` exists for this: it is a `workflow_dispatch` job that runs `npm run test:visual:update` on `ubuntu-latest` and commits `packages/ui-web/visual-tests/snapshots/linux`.
 
-Note that the workflow already commits to the `linux` folder, while the config still writes to `darwin`. Until step 1 is done, the workflow would regenerate the macOS-named folder with Linux images. The two files must be changed together.
 
 ## Accessibility Testing
 
@@ -287,7 +284,7 @@ What works today and what does not:
 | Token JSON, build, shared by web and mobile | Works                                                       |
 | Storybook with theme switch, locally        | Works (`npm run storybook`)                                 |
 | Unit, Storybook and a11y tests              | Work locally                                                |
-| Visual tests                                | Work on macOS only; Linux needs the changes described above |
+| Visual tests                                | Work on macOS and Linux |
 | Storybook link in the pull request          | Not available: Storybook is not deployed                    |
 | CI running all of the above                 | Disabled on purpose (`ci.yml` has `if: false`)              |
 
