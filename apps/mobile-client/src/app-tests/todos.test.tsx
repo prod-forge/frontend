@@ -49,6 +49,7 @@ describe('<TodosScreen />', () => {
 
       await waitFor(() => expect(selectStatus(store.getState())).toBe('error'));
       await user.press(screen.getByRole('button', { name: 'Retry' }));
+
       expect(await screen.findAllByTestId('todo-row')).toHaveLength(firstPage.length);
       expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
     });
