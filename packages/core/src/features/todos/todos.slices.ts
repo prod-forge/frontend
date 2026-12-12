@@ -196,11 +196,13 @@ const todosSlice = createSlice({
         state.status = 'error';
       })
       // fetchTodoById
-      .addCase(fetchTodoById.pending, (state) => {
+      .addCase(fetchTodoById.pending, (state, action) => {
+        state._fetchTodoByIdRequestId = action.meta.requestId;
         state.currentTodo = null;
         state.currentTodoStatus = 'loading';
       })
       .addCase(fetchTodoById.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state._fetchTodoByIdRequestId) return;
         state.currentTodo = action.payload;
         state.currentTodoStatus = 'idle';
         const idx = state.items.findIndex((t) => t.id === action.payload.id);
@@ -209,6 +211,7 @@ const todosSlice = createSlice({
         }
       })
       .addCase(fetchTodoById.rejected, (state, action) => {
+        if (action.meta.requestId !== state._fetchTodoByIdRequestId) return;
         state.currentTodo = null;
         state.currentTodoStatus = action.payload?.kind === 'not-found' ? 'not-found' : 'error';
       })
