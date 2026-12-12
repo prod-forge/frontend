@@ -54,4 +54,4 @@ export const Select = <T extends string>({
   );
 };
 
-  Select.displayName = 'Select';
+Select.displayName = 'Select';
