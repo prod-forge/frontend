@@ -287,6 +287,34 @@ describe('todos slice — fetchMoreTodos', () => {
 
 describe('todos slice — fetchTodoById', () => {
   describe('negative cases', () => {
+    const lateResponses = [
+      fetchTodoById.fulfilled(todoA, 'older', todoA.id),
+      fetchTodoById.rejected(new Error('Network error'), 'older', todoA.id),
+    ];
+
+    it.each(lateResponses)('ignores an older $type after opening another todo', (response) => {
+      const store = makeTodosStore();
+
+      store.dispatch(fetchTodoById.pending('older', todoA.id));
+      store.dispatch(fetchTodoById.pending('newer', todoB.id));
+      store.dispatch(fetchTodoById.fulfilled(todoB, 'newer', todoB.id));
+      store.dispatch(response);
+
+      expect(store.getState().todos.currentTodo).toEqual(todoB);
+      expect(store.getState().todos.currentTodoStatus).toBe('idle');
+    });
+
+    it.each(lateResponses)('ignores $type after logout', (response) => {
+      const store = makeTodosStore();
+
+      store.dispatch(fetchTodoById.pending('older', todoA.id));
+      store.dispatch(logout());
+      store.dispatch(response);
+
+      expect(store.getState().todos.currentTodo).toBeNull();
+      expect(store.getState().todos.currentTodoStatus).toBe('idle');
+    });
+
     it('sets currentTodoStatus to error for non-404 failures', async () => {
       vi.mocked(todosApi.getOne).mockRejectedValueOnce(new Error('Network error'));
       const store = makeTodosStore();

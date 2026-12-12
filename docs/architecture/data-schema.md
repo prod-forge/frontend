@@ -118,6 +118,9 @@ type TodosState = {
   filters: TodoFilters; // Active filter/sort/pagination state.
 
   // Internal bookkeeping — not rendered directly.
+  _fetchTodoByIdRequestId?: string;
+  // Only the latest detail request can update currentTodo and currentTodoStatus. Logout clears the id.
+
   _fetchTodosRequestId?: string;
   // requestId of the latest fetchTodos; fulfilled/rejected of any other request are ignored.
 
