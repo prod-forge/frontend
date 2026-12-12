@@ -13,6 +13,13 @@ Deferred known problems, so they are not rediscovered (or silently "fixed") in e
 - [#44](https://github.com/prod-forge/frontend/issues/44) — Refetch the current page after adding a todo on web Home.
 - [#45](https://github.com/prod-forge/frontend/issues/45) — Debounce the web search before fetching todos.
 - [#49](https://github.com/prod-forge/frontend/issues/49) — Fix the flaky mobile `todos.test.tsx` error banner test under parallel `test:cov`.
+- [#65](https://github.com/prod-forge/frontend/issues/65) — Ignore stale `fetchMoreTodos` responses after a new search or a logout.
+- [#66](https://github.com/prod-forge/frontend/issues/66) — Ignore stale `fetchTodoById` responses so an older todo cannot replace the open one.
+- [#67](https://github.com/prod-forge/frontend/issues/67) — Do not decrement `total` twice when a failed add was already dropped from the list.
+- [#68](https://github.com/prod-forge/frontend/issues/68) — Do not show a todo twice when its delete fails after a refetch.
+- [#69](https://github.com/prod-forge/frontend/issues/69) — Refetch with the current filters after a delete on web Home.
+- [#70](https://github.com/prod-forge/frontend/issues/70) — Show the edit buttons for the title and description on touch screens.
+- [#71](https://github.com/prod-forge/frontend/issues/71) — Store the web theme only after the user chooses it.
 
 ## Without an issue
 
