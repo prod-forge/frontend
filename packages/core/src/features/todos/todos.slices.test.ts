@@ -377,6 +377,39 @@ describe('todos slice — addTodo', () => {
       expect(state.items).toEqual([todoA]);
       expect(state.total).toBe(1);
     });
+
+    it('does not decrement total on rejection after fetchTodos replaces the list', () => {
+      const store = makeTodosStore([todoA], 1);
+      const arg = { description: 'd', title: 't' };
+
+      store.dispatch(addTodo.pending('add-1', arg));
+      store.dispatch(fetchTodos.pending('fetch-1', defaultFilters));
+      store.dispatch(
+        fetchTodos.fulfilled(
+          { data: [todoB], meta: { completed: 1, limit: 10, offset: 0, total: 1 } },
+          'fetch-1',
+          defaultFilters,
+        ),
+      );
+      store.dispatch(addTodo.rejected(new Error('fail'), 'add-1', arg));
+
+      const state = store.getState().todos;
+      expect(state.items).toEqual([todoB]);
+      expect(state.total).toBe(1);
+    });
+
+    it('does not decrement total on rejection after logout resets state', () => {
+      const store = makeTodosStore([todoA], 1);
+      const arg = { description: 'd', title: 't' };
+
+      store.dispatch(addTodo.pending('add-2', arg));
+      store.dispatch(logout());
+      store.dispatch(addTodo.rejected(new Error('fail'), 'add-2', arg));
+
+      const state = store.getState().todos;
+      expect(state.items).toEqual([]);
+      expect(state.total).toBe(0);
+    });
   });
 
   describe('positive cases', () => {
