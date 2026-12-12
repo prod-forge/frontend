@@ -17,7 +17,7 @@ type Todo = {
 };
 ```
 
-The backend column is nullable (`description String?`), so a todo created by another client can come back with `description: null, which the type now allows. The client always sends a string, and the UI treats a falsy description as empty.
+The backend column is nullable (`description String?`), so a todo created by another client can come back with `description: null`, which the type now allows. The client always sends a string, and the UI treats a falsy description as empty.
 
 ### `TodosResponse`
 

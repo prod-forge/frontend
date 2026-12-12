@@ -1,6 +1,6 @@
 export type Todo = {
   completed: boolean;
-  description: string | null;
+  description: null | string;
   id: string;
   title: string;
 };
