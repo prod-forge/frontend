@@ -53,6 +53,32 @@ describe('useTheme', () => {
 
       expect(result.current.theme).toBe('dark');
     });
+
+    it('does not write to localStorage on initial render when no choice is stored', () => {
+      setMatchMedia(true);
+
+      const { result } = renderHook(() => useTheme());
+
+      expect(result.current.theme).toBe('dark');
+      expect(document.documentElement.dataset.theme).toBe('dark');
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
+
+    it('follows system theme changes across visits when the user has not switched themes', () => {
+      setMatchMedia(true);
+      const firstVisit = renderHook(() => useTheme());
+
+      expect(firstVisit.result.current.theme).toBe('dark');
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+      firstVisit.unmount();
+
+      setMatchMedia(false);
+      const secondVisit = renderHook(() => useTheme());
+
+      expect(secondVisit.result.current.theme).toBe('light');
+      expect(document.documentElement.dataset.theme).toBe('light');
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
   });
 
   describe('positive cases', () => {
