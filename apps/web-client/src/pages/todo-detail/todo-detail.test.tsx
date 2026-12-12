@@ -181,7 +181,7 @@ describe('<TodoDetail /> page', () => {
       renderAt(`/todo/${openTodo.id}`);
 
       expect(await screen.findByRole('heading', { level: 1, name: openTodo.title })).toBeInTheDocument();
-      expect(screen.getByText(openTodo.description)).toBeInTheDocument();
+      expect(screen.getByText(openTodo.description ?? '')).toBeInTheDocument();
     });
 
     it('shows "Done" status for a completed todo', async () => {
