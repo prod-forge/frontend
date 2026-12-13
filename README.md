@@ -20,6 +20,8 @@ release and rollback.
   React Native. [Design System](guide/design-system.md#token-pipeline)
 - **Components are done when they are pinned:** every Storybook story has a visual snapshot and an axe-core
   accessibility check in Playwright. [Design System](guide/design-system.md#storybook-as-the-contract)
+  The deployed Storybook is at `<CLOUDFRONT_URL>/storybook/` (the `CLOUDFRONT_URL` GitHub variable, the same
+  CloudFront distribution that serves the web client). See [Release and Deployment](guide/release-and-deployment.md#storybook-deployment).
 - **A trace ID from the browser to the backend logs:** the client sends it as a header, so a user's error in Sentry
   leads to the matching API logs. [Client Observability](guide/client-observability.md#trace-id-end-to-end)
 - **Optimistic updates with an explicit rollback** in reducers.
@@ -170,7 +172,7 @@ npm run dev:mobile     # mobile client (Expo)
     - [ui-web Does Not Know Redux](guide/design-system.md#ui-web-does-not-know-redux)
     - [Components vs Widgets](guide/design-system.md#components-vs-widgets)
   - [Storybook as the Contract](guide/design-system.md#storybook-as-the-contract)
-    - [Why Storybook Is Not Deployed Here](guide/design-system.md#why-storybook-is-not-deployed-here)
+    - [Storybook Deployment](guide/design-system.md#storybook-deployment)
   - [Visual Regression](guide/design-system.md#visual-regression)
     - [Snapshots Are Per Platform](guide/design-system.md#snapshots-are-per-platform)
   - [Accessibility Testing](guide/design-system.md#accessibility-testing)

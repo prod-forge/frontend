@@ -1,0 +1,89 @@
+name: Deploy Storybook
+
+# Storybook is deployed as a static site next to the web client: the
+# `storybook-static` build goes to the `storybook/` prefix of the
+# web-client S3 bucket, behind the same CloudFront distribution.
+# It runs on release tags, like `cd.yml`, and on manual dispatch.
+# See guide/release-and-deployment.md#storybook-deployment.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: 24.21.0
+  AWS_REGION: eu-central-1
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: prod
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # Names and ids are terraform outputs, stored as GitHub variables (guide/configuration.md).
+      - name: Check deploy variables
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          S3_WEB_CLIENT_BUCKET: ${{ vars.S3_WEB_CLIENT_BUCKET }}
+          CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+          CLOUDFRONT_URL: ${{ vars.CLOUDFRONT_URL }}
+        run: |
+          MISSING=""
+          for NAME in AWS_DEPLOY_ROLE_ARN S3_WEB_CLIENT_BUCKET CLOUDFRONT_DISTRIBUTION_ID CLOUDFRONT_URL; do
+            if [ -z "${!NAME}" ]; then
+              MISSING="$MISSING $NAME"
+            fi
+          done
+
+          if [ -n "$MISSING" ]; then
+            echo "Missing GitHub variables (set them from terraform output):$MISSING"
+            exit 1
+          fi
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Storybook
+        run: npm run storybook:build
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy Storybook
+        run: |
+          aws s3 sync packages/ui-web/storybook-static \
+            s3://${{ vars.S3_WEB_CLIENT_BUCKET }}/storybook/ \
+            --delete \
+            --cache-control "max-age=31536000,immutable"
+          aws s3 cp packages/ui-web/storybook-static/index.html \
+            s3://${{ vars.S3_WEB_CLIENT_BUCKET }}/storybook/index.html \
+            --cache-control "no-cache, no-store, must-revalidate"
+
+      - name: Invalidate CloudFront
+        env:
+          DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "$DISTRIBUTION_ID" \
+            --paths "/storybook/*"
+
+      - name: Show Storybook URL
+        run: |
+          echo "Storybook is deployed at ${{ vars.CLOUDFRONT_URL }}/storybook/" >> "$GITHUB_STEP_SUMMARY"

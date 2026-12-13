@@ -186,15 +186,17 @@ Two things run on the stories inside Storybook tooling:
 
 The `unit` project in the same config runs the `*.test.tsx` files in jsdom (`npm run test`). Two projects, two jobs: jsdom for logic, a browser for rendering.
 
-### Why Storybook Is Not Deployed Here
+### Storybook Deployment
 
-A common setup deploys Storybook for every pull request so that designers can review without cloning the repository. This repository does not do that. There is no Storybook deployment: the `cd.yml` workflow ("Release Frontend") deploys the web client, and Storybook has a `build:storybook` script (`npm run storybook:build` at the root) but nothing publishes the result. This is a deliberate scope decision for the reference project, not a technical limit. Run it locally with:
+Storybook is deployed as a static site by `.github/workflows/storybook.yml` ("Deploy Storybook"), using the same S3/CloudFront setup as the web client: it runs on push of release tags (`v*`) and on manual dispatch (`workflow_dispatch`), builds with `npm run storybook:build` and publishes `packages/ui-web/storybook-static` to the `storybook/` prefix of the web-client bucket. The deployed Storybook is at `<CLOUDFRONT_URL>/storybook/`, where `CLOUDFRONT_URL` is the `cloudfront_url` Terraform output stored as a GitHub variable; the details are in [Release and Deployment](release-and-deployment.md#storybook-deployment).
+
+The deployed site always holds the latest released build; it is not versioned per release like the web client. A preview per pull request (one path per pull request, linked from the pull request) is a possible follow-up; it is not part of this deployment.
+
+Run it locally with:
 
 ```shell
 npm run storybook
 ```
-
-If you add deployment, the natural place is a static hosting target next to the web client bucket, with a path per pull request.
 
 ## Visual Regression
 
@@ -288,7 +290,7 @@ What works today and what does not:
 | Storybook with theme switch, locally        | Works (`npm run storybook`)                                 |
 | Unit, Storybook and a11y tests              | Work locally                                                |
 | Visual tests                                | Work on macOS only; Linux needs the changes described above |
-| Storybook link in the pull request          | Not available: Storybook is not deployed                    |
+| Storybook link in the pull request          | Deployed at `<CLOUDFRONT_URL>/storybook/` (see above)        |
 | CI running all of the above                 | Disabled on purpose (`ci.yml` has `if: false`)              |
 
-So a designer without a local setup cannot yet review a token change independently. A developer can, in a few commands. The pieces that remove the gap (Storybook deployment, Linux snapshots, enabled CI) are small and listed in this chapter; they were left out because this repository is a reference, not a product with a design team.
+So a designer without a local setup can now review a token change independently, in the deployed Storybook. A developer can, in a few commands. The pieces that remain (Linux snapshots, enabled CI) are small and listed in this chapter; they were left out because this repository is a reference, not a product with a design team.
