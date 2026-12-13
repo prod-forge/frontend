@@ -3,7 +3,7 @@ import type { TodoFilters, TodosResponse } from '@prod-forge-todolist-frontend/c
 import { authReducer, sessionRestored, todosApi, todosReducer } from '@prod-forge-todolist-frontend/core';
 import { applyTodosQuery, todos } from '@prod-forge-todolist-frontend/test-data';
 import { configureStore } from '@reduxjs/toolkit';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -77,7 +77,6 @@ const renderHome = async (
 };
 
 const firstPage = applyTodosQuery(todos, { order: 'asc', sortBy: 'title' }).data;
-
 // The summary counts completed todos on every page, not only the first one
 const completedCount = todos.filter((t) => t.completed).length;
 const totalCount = todos.length;
@@ -182,8 +181,8 @@ describe('<Home /> page — authenticated', () => {
       await renderHome();
 
       await user.type(screen.getByRole('searchbox'), 'definitely-no-match-zzz');
-
       await waitFor(() => expect(screen.queryAllByRole('article')).toHaveLength(0));
+
       expect(screen.queryByText(/no tasks yet/i)).not.toBeInTheDocument();
     });
   });
@@ -207,8 +206,8 @@ describe('<Home /> page — authenticated', () => {
       await renderHome();
 
       await user.type(screen.getByRole('searchbox'), 'storybook');
-
       const cards = await screen.findAllByRole('article');
+
       expect(cards).toHaveLength(1);
       expect(within(cards[0]).getByRole('link', { name: 'Storybook integration' })).toBeInTheDocument();
     });
@@ -218,8 +217,8 @@ describe('<Home /> page — authenticated', () => {
       await renderHome();
 
       await user.type(screen.getByRole('searchbox'), 'zustand');
-
       await waitFor(() => expect(screen.queryAllByRole('article')).toHaveLength(0));
+
       expect(screen.getByText(/no tasks match your search/i)).toBeInTheDocument();
     });
 
@@ -228,8 +227,8 @@ describe('<Home /> page — authenticated', () => {
       await renderHome();
 
       await user.type(screen.getByRole('searchbox'), 'definitely-no-match-zzz');
-
       await waitFor(() => expect(screen.queryAllByRole('article')).toHaveLength(0));
+
       expect(screen.getByText(/no tasks match your search/i)).toBeInTheDocument();
     });
 
@@ -245,8 +244,8 @@ describe('<Home /> page — authenticated', () => {
       const user = userEvent.setup();
       mockServerTodos([]);
       await renderHome({ waitForTodos: false });
-
       await screen.findByText('No tasks yet. Add the first one above.');
+
       await user.type(screen.getByRole('searchbox'), '   ');
 
       expect(await screen.findByText('No tasks yet. Add the first one above.')).toBeInTheDocument();
@@ -258,8 +257,8 @@ describe('<Home /> page — authenticated', () => {
       await renderHome();
 
       await user.click(screen.getByRole('button', { name: 'Page 2' }));
-
       const remaining = await screen.findAllByRole('article');
+
       expect(remaining).toHaveLength(totalCount - 10);
     });
 
@@ -281,6 +280,7 @@ describe('<Home /> page — authenticated', () => {
 
       const trigger = screen.getByRole('button', { name: /filters/i });
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
       await user.click(trigger);
 
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
@@ -393,6 +393,36 @@ describe('<Home /> page — authenticated', () => {
       });
       await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(10));
       expect(screen.getByRole('link', { name: 'AAA Brand new task' })).toBeInTheDocument();
+    });
+
+    it('refetches with the current search when it changes while the add request is in flight', async () => {
+      const user = userEvent.setup();
+      let resolveCreate: (todo: { completed: boolean; description: string; id: string; title: string }) => void = () =>
+        undefined;
+      vi.mocked(todosApi.create).mockReturnValue(
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+      );
+      await renderHome();
+
+      await user.type(screen.getByLabelText('Title'), 'AAA Brand new task');
+      await user.click(screen.getByRole('button', { name: /add task/i }));
+      await user.type(screen.getByRole('searchbox'), 'storybook');
+      await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+
+      const getAllCallsBefore = vi.mocked(todosApi.getAll).mock.calls.length;
+      act(() => {
+        resolveCreate({ completed: false, description: '', id: 'new-real-id', title: 'AAA Brand new task' });
+      });
+
+      await waitFor(() => {
+        expect(vi.mocked(todosApi.getAll).mock.calls.length).toBeGreaterThan(getAllCallsBefore);
+      });
+      const lastFilters = vi.mocked(todosApi.getAll).mock.calls.at(-1)?.[0];
+      expect(lastFilters?.query).toBe('storybook');
+      await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+      expect(screen.getByRole('link', { name: 'Storybook integration' })).toBeInTheDocument();
     });
 
     it('shows the typed title optimistically while the add request is in flight', async () => {
@@ -534,8 +564,8 @@ describe('<Home /> page — delete from the list', () => {
       const user = userEvent.setup();
       vi.mocked(todosApi.delete).mockRejectedValue(new Error('Network error'));
       await renderHome();
-
       const getAllCallsBefore = vi.mocked(todosApi.getAll).mock.calls.length;
+
       const dialog = await openDeleteConfirmation(user);
       await user.click(within(dialog).getByRole('button', { name: /^delete$/i }));
 
@@ -575,7 +605,6 @@ describe('<Home /> page — delete from the list', () => {
 
       await user.click(screen.getByRole('button', { name: 'Page 2' }));
       await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
-
       const dialog = await openDeleteConfirmation(user);
       await user.click(within(dialog).getByRole('button', { name: /^delete$/i }));
 

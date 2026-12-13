@@ -1,4 +1,4 @@
-import type { LimitValue } from '@prod-forge-todolist-frontend/core';
+import type { LimitValue, RootState } from '@prod-forge-todolist-frontend/core';
 import type { TodoFormValues } from '@prod-forge-todolist-frontend/ui-web';
 import type { ReactNode } from 'react';
 
@@ -29,6 +29,7 @@ import {
   Accordion,
   AddTodoForm,
   Button,
+  buttonClassName,
   EmptyState,
   ErrorBlock,
   Modal,
@@ -41,12 +42,14 @@ import {
   TodoList,
 } from '@prod-forge-todolist-frontend/ui-web';
 import { useEffect, useState } from 'react';
+import { useStore } from 'react-redux';
 import { Link } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '../../hooks/redux/redux';
 
 export const Home = (): ReactNode => {
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
 
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const user = useAppSelector(selectAuthUser);
@@ -72,16 +75,10 @@ export const Home = (): ReactNode => {
           new account to get started.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-brand px-4 text-sm font-semibold text-brand-fg transition duration-fast hover:bg-brand-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2"
-            to="/login"
-          >
+          <Link className={buttonClassName({ variant: 'primary' })} to="/login">
             Sign in
           </Link>
-          <Link
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-line bg-card px-4 text-sm font-semibold text-fg transition duration-fast hover:border-fg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2"
-            to="/register"
-          >
+          <Link className={buttonClassName({ variant: 'secondary' })} to="/register">
             Create account
           </Link>
         </div>
@@ -115,7 +112,9 @@ export const Home = (): ReactNode => {
   const handleAddTodo = (values: TodoFormValues): void => {
     void dispatch(addTodo({ description: values.description, title: values.title })).then((result) => {
       if (addTodo.fulfilled.match(result)) {
-        void dispatch(fetchTodos(filters));
+        // Read the filters as they are now, not as they were at submit time:
+        // the search may have changed while the request was in flight.
+        void dispatch(fetchTodos(selectFilters(store.getState())));
       }
     });
   };
@@ -124,6 +123,7 @@ export const Home = (): ReactNode => {
     <div>
       <div className="mb-6">
         <h1 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-fg">My Tasks</h1>
+
         <p className="mt-2 text-md text-fg-soft">
           {user?.name ? `${user.name} — ` : ''}
           {completed} of {total} completed

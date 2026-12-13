@@ -1,5 +1,24 @@
 # Changelog
 
+# [1.2.0](https://github.com/prod-forge/frontend/compare/v1.1.0...v1.2.0) (2026-12-12)
+
+### Bug Fixes
+
+- **core:** enforce the 254 character email limit in the auth schema ([#41](https://github.com/prod-forge/frontend/issues/41)) ([9410a64](https://github.com/prod-forge/frontend/commit/9410a640f54304d2354fbfa9250ce60665217818))
+- **core:** ignore stale fetchTodos responses ([#36](https://github.com/prod-forge/frontend/issues/36)) ([07ec5a5](https://github.com/prod-forge/frontend/commit/07ec5a5d44fdcc8772a9866aeb1e9c52386c3f7e)), closes [#26](https://github.com/prod-forge/frontend/issues/26)
+- **core:** type Todo.description as string | null ([#53](https://github.com/prod-forge/frontend/issues/53)) ([14dd3e5](https://github.com/prod-forge/frontend/commit/14dd3e5904e23b668ffa17d79c9577363dddfe60)), closes [#3](https://github.com/prod-forge/frontend/issues/3)
+- count completed todos across all pages in the list summary ([#32](https://github.com/prod-forge/frontend/issues/32)) ([f53f556](https://github.com/prod-forge/frontend/commit/f53f5561977594fe7dfe8c00599459af8e775efc))
+- **mobile-client:** clear the errors when Retry is pressed on the todo detail screen ([#39](https://github.com/prod-forge/frontend/issues/39)) ([d2d8406](https://github.com/prod-forge/frontend/commit/d2d840651f5d8512f6e1d30e4a008dea0ec37766))
+- **mobile-client:** pass autoComplete hints to the auth fields ([#21](https://github.com/prod-forge/frontend/issues/21)) ([a6cffd9](https://github.com/prod-forge/frontend/commit/a6cffd95df037f9e1c6021db286895f2d44fb378))
+- remove the dead `instanceof Error` branch in the error middleware ([#22](https://github.com/prod-forge/frontend/issues/22)) ([f06785d](https://github.com/prod-forge/frontend/commit/f06785da55de1fe12bf4465ea00b2d13d6112f83)), closes [#17](https://github.com/prod-forge/frontend/issues/17)
+- **ui-web:** associate inline editor errors with their fields ([#31](https://github.com/prod-forge/frontend/issues/31)) ([b5ce41b](https://github.com/prod-forge/frontend/commit/b5ce41b9707be90bf44d9aea2b32c953407fe866))
+- **ui-web:** hide decorative icons from screen readers ([#51](https://github.com/prod-forge/frontend/issues/51)) ([5bdf749](https://github.com/prod-forge/frontend/commit/5bdf7490f0347e4a1da84e4905f73ad4ac903b4e)), closes [#46](https://github.com/prod-forge/frontend/issues/46)
+- **ui-web:** include the todo title in the delete button's accessible name ([#33](https://github.com/prod-forge/frontend/issues/33)) ([53b2c90](https://github.com/prod-forge/frontend/commit/53b2c902aa7f18877300892ca0bb74692daf1023))
+- **ui-web:** set displayName on the remaining components ([#54](https://github.com/prod-forge/frontend/issues/54)) ([82c8df3](https://github.com/prod-forge/frontend/commit/82c8df3f0a5006bc712a63442a02c1e882a5bb76)), closes [#4](https://github.com/prod-forge/frontend/issues/4)
+- **ui-web:** skip onSubmit when an inline edit leaves the value unchanged ([#40](https://github.com/prod-forge/frontend/issues/40)) ([79def14](https://github.com/prod-forge/frontend/commit/79def147c237589c6ea5f35e574ee222dada498d))
+- **web-client:** leave the todo detail page only after the delete succeeds ([#23](https://github.com/prod-forge/frontend/issues/23)) ([cba3939](https://github.com/prod-forge/frontend/commit/cba393976bb6e35699f2b5c8b147fc4ab2e319ba)), closes [#19](https://github.com/prod-forge/frontend/issues/19)
+- **web-client:** show a no-tasks-yet empty state on Home when no search is set ([#35](https://github.com/prod-forge/frontend/issues/35)) ([749c1a9](https://github.com/prod-forge/frontend/commit/749c1a99f83f6e3c3afc129dab2ffe37c08a35ff))
+
 # [1.1.0](https://github.com/prod-forge/frontend/compare/v1.0.0...v1.1.0) (2026-11-09)
 
 ### Bug Fixes
