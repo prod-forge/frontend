@@ -1,6 +1,6 @@
 {
   "name": "@prod-forge-todolist-frontend/web-client",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Main web application for prod-forge-todolist-frontend",
   "license": "MIT",
   "private": true,
@@ -50,37 +50,50 @@
     {
       "name": "entry",
       "path": "dist/static/index-*.js",
-      "limit": "300 kB"
+      "gzip": true,
+      "limit": "146 kB"
+    },
+    {
+      "name": "shared chunk",
+      "path": "dist/static/chunk-*.js",
+      "gzip": true,
+      "limit": "18.1 kB"
     },
     {
       "name": "home",
       "path": "dist/static/home-*.js",
-      "limit": "50 kB"
+      "gzip": true,
+      "limit": "1.73 kB"
     },
     {
       "name": "login",
       "path": "dist/static/login-*.js",
-      "limit": "50 kB"
+      "gzip": true,
+      "limit": "0.52 kB"
     },
     {
       "name": "register",
       "path": "dist/static/register-*.js",
-      "limit": "50 kB"
+      "gzip": true,
+      "limit": "0.54 kB"
     },
     {
       "name": "todo-detail",
       "path": "dist/static/todo-detail-*.js",
-      "limit": "50 kB"
+      "gzip": true,
+      "limit": "1.47 kB"
     },
     {
       "name": "not-found",
       "path": "dist/static/not-found-*.js",
-      "limit": "30 kB"
+      "gzip": true,
+      "limit": "0.37 kB"
     },
     {
       "name": "all chunks",
       "path": "dist/static/*.js",
-      "limit": "600 kB"
+      "gzip": true,
+      "limit": "168.5 kB"
     }
   ]
 }

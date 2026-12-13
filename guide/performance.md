@@ -73,15 +73,19 @@ For performance this has two effects. The bundle does not grow when an image is 
 
 The web client build has a size budget, enforced by [`size-limit`](https://github.com/ai/size-limit) with `@size-limit/file`. The budget lives in the `"size-limit"` key of `apps/web-client/package.json` and points at the built chunks in `dist/static/*.js`: one entry per chunk the build emits, plus a total for all chunks together. Because the build has no `manualChunks`, the entry chunk holds React, the store and the design system as well as the app shell, so its limit is the loosest in absolute terms; splitting the vendors out would let it be tightened.
 
-| Chunk | Limit (gzip) |
-| ----- | ------------ |
-| entry (`index`) | 300 kB |
-| `home`, `login`, `register`, `todo-detail` | 50 kB each |
-| `not-found` | 30 kB |
-| all chunks together | 600 kB |
+| Chunk               | Limit (gzip) |
+| ------------------- | ------------ |
+| entry (`index`)     | 146 kB       |
+| shared chunk        | 18.1 kB      |
+| `home`              | 1.73 kB      |
+| `todo-detail`       | 1.47 kB      |
+| `register`          | 0.54 kB      |
+| `login`             | 0.52 kB      |
+| `not-found`         | 0.37 kB      |
+| all chunks together | 168.5 kB     |
 
 Run it locally after a build: `npm run build:web-client`, then `npm run size`. In CI, the `build` job of `.github/workflows/ci.yml` runs `npm run size` right after the build, so a pull request that adds a heavy dependency fails with a message that names the file and the limit. Adding a new lazy route needs a matching entry in the `"size-limit"` list, or the new chunk is only covered by the all-chunks total.
-These are starting budgets: they were set without a measured build, so tighten each limit to the measured size plus a margin of about 10% after the first CI run that reports them. Review the budget when the limit is hit. Raising it is a legitimate answer, but it becomes a visible, reviewed decision instead of a silent one. Note that CI itself is disabled on purpose for now (see [Testing Strategy](testing-strategy.md)): the check is wired up, but it only runs once CI is enabled.
+The limits are set about 10% above the sizes measured on the current build (`npm run size` reports each chunk gzipped, because every entry sets `"gzip": true`). Review the budget when the limit is hit. Raising it is a legitimate answer, but it becomes a visible, reviewed decision instead of a silent one. Note that CI itself is disabled on purpose for now (see [Testing Strategy](testing-strategy.md)): the check is wired up, but it only runs once CI is enabled.
 
 Runtime performance is already measured for real users: Core Web Vitals (LCP, INP, CLS) are reported to Sentry, as described in [Client Observability](client-observability.md#web-vitals). A budget catches regressions before release, vitals show what users actually felt.
 
@@ -97,9 +101,9 @@ When a profile (React DevTools Profiler) shows a slow list, the order of actions
 
 ## Summary
 
-| Question                         | Where the answer is                                  |
-| -------------------------------- | ---------------------------------------------------- |
-| What is in the bundle?           | `npm run build:analyze`, `dist/stats.html`           |
-| What is downloaded on `/login`?  | entry chunk plus the Login chunk (`React.lazy`)      |
-| Why a release is visible at once | `index.html` is `no-cache`, hashed files are new     |
-| What stops the bundle growing?   | a `size-limit` budget, checked by `npm run size`    |
+| Question                         | Where the answer is                              |
+| -------------------------------- | ------------------------------------------------ |
+| What is in the bundle?           | `npm run build:analyze`, `dist/stats.html`       |
+| What is downloaded on `/login`?  | entry chunk plus the Login chunk (`React.lazy`)  |
+| Why a release is visible at once | `index.html` is `no-cache`, hashed files are new |
+| What stops the bundle growing?   | a `size-limit` budget, checked by `npm run size` |
