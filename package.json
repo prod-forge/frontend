@@ -32,6 +32,7 @@
     "pre-commit": "lint-staged --config .lintstagedrc.cjs",
     "prepare": "husky",
     "release": "tsx release/before-release.ts && npx release-it",
+    "size": "nx size web-client",
     "storybook": "nx storybook ui-web",
     "storybook:build": "nx build-storybook ui-web",
     "test": "nx run-many -t test",
