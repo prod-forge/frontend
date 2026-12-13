@@ -1,4 +1,4 @@
-import type { LimitValue } from '@prod-forge-todolist-frontend/core';
+import type { LimitValue, RootState } from '@prod-forge-todolist-frontend/core';
 import type { TodoFormValues } from '@prod-forge-todolist-frontend/ui-web';
 import type { ReactNode } from 'react';
 
@@ -42,12 +42,14 @@ import {
   TodoList,
 } from '@prod-forge-todolist-frontend/ui-web';
 import { useEffect, useState } from 'react';
+import { useStore } from 'react-redux';
 import { Link } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '../../hooks/redux/redux';
 
 export const Home = (): ReactNode => {
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
 
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const user = useAppSelector(selectAuthUser);
@@ -107,6 +109,16 @@ export const Home = (): ReactNode => {
     });
   };
 
+  const handleAddTodo = (values: TodoFormValues): void => {
+    void dispatch(addTodo({ description: values.description, title: values.title })).then((result) => {
+      if (addTodo.fulfilled.match(result)) {
+        // Read the filters as they are now, not as they were at submit time:
+        // the search may have changed while the request was in flight.
+        void dispatch(fetchTodos(selectFilters(store.getState())));
+      }
+    });
+  };
+
   return (
     <div>
       <div className="mb-6">
@@ -119,11 +131,7 @@ export const Home = (): ReactNode => {
       </div>
 
       <div className="mb-6">
-        <AddTodoForm
-          onSubmit={(values: TodoFormValues) =>
-            void dispatch(addTodo({ description: values.description, title: values.title }))
-          }
-        />
+        <AddTodoForm onSubmit={handleAddTodo} />
       </div>
 
       <div className="mb-3">

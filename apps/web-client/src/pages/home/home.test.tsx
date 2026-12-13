@@ -3,7 +3,7 @@ import type { TodoFilters, TodosResponse } from '@prod-forge-todolist-frontend/c
 import { authReducer, sessionRestored, todosApi, todosReducer } from '@prod-forge-todolist-frontend/core';
 import { applyTodosQuery, todos } from '@prod-forge-todolist-frontend/test-data';
 import { configureStore } from '@reduxjs/toolkit';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -42,6 +42,12 @@ const mockServerTodos = (initial: typeof todos): void => {
     serverTodos = serverTodos.filter((t) => t.id !== id);
 
     return Promise.resolve();
+  });
+  vi.mocked(todosApi.create).mockImplementation((payload) => {
+    const created = { completed: false, description: payload.description, id: 'new-real-id', title: payload.title };
+    serverTodos = [...serverTodos, created];
+
+    return Promise.resolve(created);
   });
 };
 
@@ -357,36 +363,81 @@ describe('<Home /> page — authenticated', () => {
 
     it('adds a new todo optimistically and shows it in the list', async () => {
       const user = userEvent.setup();
-      vi.mocked(todosApi.create).mockResolvedValue({
-        completed: false,
-        description: 'fresh todo',
-        id: 'new-real-id',
-        title: 'AAA Brand new task',
-      });
+      mockServerTodos(todos);
       await renderHome();
 
       await user.type(screen.getByLabelText('Title'), 'AAA Brand new task');
       await user.type(screen.getByLabelText('Description'), 'fresh todo');
       await user.click(screen.getByRole('button', { name: /add task/i }));
 
-      expect(screen.getByText(new RegExp(`${completedCount} of ${totalCount + 1} completed`))).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getByText(new RegExp(`${completedCount} of ${totalCount + 1} completed`))).toBeInTheDocument();
+      });
+      expect(await screen.findByRole('link', { name: 'AAA Brand new task' })).toBeInTheDocument();
+    });
+
+    it('refetches the current page after adding a todo so the list stays at the page limit', async () => {
+      const user = userEvent.setup();
+      mockServerTodos(todos);
+      await renderHome();
+
+      expect(screen.getAllByRole('article')).toHaveLength(10);
+      const getAllCallsBefore = vi.mocked(todosApi.getAll).mock.calls.length;
+
+      await user.type(screen.getByLabelText('Title'), 'AAA Brand new task');
+      await user.type(screen.getByLabelText('Description'), 'fresh todo');
+      await user.click(screen.getByRole('button', { name: /add task/i }));
+
+      await waitFor(() => {
+        expect(vi.mocked(todosApi.getAll).mock.calls.length).toBeGreaterThan(getAllCallsBefore);
+      });
+      await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(10));
       expect(screen.getByRole('link', { name: 'AAA Brand new task' })).toBeInTheDocument();
     });
 
-    it('preserves the typed title when the API response returns an empty title', async () => {
+    it('refetches with the current search when it changes while the add request is in flight', async () => {
       const user = userEvent.setup();
-      vi.mocked(todosApi.create).mockResolvedValue({
-        completed: false,
-        description: '',
-        id: 'new-real-id',
-        title: '',
+      let resolveCreate: (todo: { completed: boolean; description: string; id: string; title: string }) => void = () =>
+        undefined;
+      vi.mocked(todosApi.create).mockReturnValue(
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+      );
+      await renderHome();
+
+      await user.type(screen.getByLabelText('Title'), 'AAA Brand new task');
+      await user.click(screen.getByRole('button', { name: /add task/i }));
+      await user.type(screen.getByRole('searchbox'), 'storybook');
+      await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+
+      const getAllCallsBefore = vi.mocked(todosApi.getAll).mock.calls.length;
+      act(() => {
+        resolveCreate({ completed: false, description: '', id: 'new-real-id', title: 'AAA Brand new task' });
       });
+
+      await waitFor(() => {
+        expect(vi.mocked(todosApi.getAll).mock.calls.length).toBeGreaterThan(getAllCallsBefore);
+      });
+      const lastFilters = vi.mocked(todosApi.getAll).mock.calls.at(-1)?.[0];
+      expect(lastFilters?.query).toBe('storybook');
+      await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+      expect(screen.getByRole('link', { name: 'Storybook integration' })).toBeInTheDocument();
+    });
+
+    it('shows the typed title optimistically while the add request is in flight', async () => {
+      const user = userEvent.setup();
+      vi.mocked(todosApi.create).mockReturnValue(
+        new Promise(() => {
+          return;
+        }),
+      );
       await renderHome();
 
       await user.type(screen.getByLabelText('Title'), 'AAA Preserved title');
       await user.click(screen.getByRole('button', { name: /add task/i }));
 
-      expect(await screen.findByRole('link', { name: 'AAA Preserved title' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'AAA Preserved title' })).toBeInTheDocument();
     });
 
     it('clears the form fields after a successful submit', async () => {
