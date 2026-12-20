@@ -119,7 +119,7 @@ type TodosState = {
 
   // Internal bookkeeping — not rendered directly.
   _fetchTodosRequestId?: string;
-  // requestId of the latest fetchTodos; fulfilled/rejected of any other request are ignored.
+  // requestId of the latest fetchTodos or fetchMoreTodos; fulfilled/rejected of any other request are ignored.
 
   _pendingDeletes: Partial<Record<string, { index: number; item: Todo }>>;
   // Key: requestId of the in-flight deleteTodo. Value: snapshot for rollback (item + original index).
@@ -133,7 +133,7 @@ type TodosState = {
 
 **`_pendingUpdates`** — when `updateTodo` is dispatched, the original title and description are stored here. On rejection, they are restored. `toggleTodo` keeps no snapshot: a rejection flips `completed` back.
 
-**`_fetchTodosRequestId`** — set on `fetchTodos.pending`. A response to an older request (the search field fires one per keystroke) or to a request started before `logout` does not match it and leaves the state alone.
+**`_fetchTodosRequestId`** — set on both `fetchTodos.pending` and `fetchMoreTodos.pending`. Both thunks update the same list and loading status. A new search supersedes an in-flight page, and `logout` clears the ID. A late success or failure then leaves the state unchanged.
 
 Fields prefixed with `_` are internal and must not be selected directly by UI components — use selectors.
 

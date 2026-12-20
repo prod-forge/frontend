@@ -50,7 +50,7 @@ The todos slice (`todos.slices.ts`) keeps this state:
   status: 'idle' | 'loading' | 'error';
   currentTodo: Todo | null; // the detail page
   currentTodoStatus: ...;   // idle | loading | error | not-found
-  _fetchTodosRequestId              // latest fetchTodos; older responses are dropped
+  _fetchTodosRequestId              // latest fetchTodos or fetchMoreTodos; older responses are dropped
   _pendingDeletes, _pendingUpdates  // rollback snapshots, keyed by requestId
 }
 ```
@@ -59,7 +59,7 @@ Thunks are created with `createAsyncThunk` and call the API through `todosApi`, 
 
 Three details are worth knowing:
 
-- `nextOffset` is the offset on the **server**, computed as `arg.offset + payload.length` when a page arrives. It is deliberately independent of `items.length`, because optimistic inserts make the local list longer than what the server has. `fetchMoreTodos` (used by the mobile "load more" list) appends the next page (skipping ids that are already loaded) and uses `nextOffset`; `fetchTodos` replaces the list.
+- `nextOffset` is the offset on the **server**, computed as `arg.offset + payload.length` when a page arrives. It is deliberately independent of `items.length`, because optimistic inserts make the local list longer than what the server has. `fetchMoreTodos` (used by the mobile "load more" list) appends the next page (skipping ids that are already loaded) and uses `nextOffset`; `fetchTodos` replaces the list. Both share one request ID so a late page cannot append rows or report an error after a new search starts.
 - The `logout` action resets the whole todos slice to its initial state, so the next session never sees the previous user's list.
 - Filter changes (`setLimit`, `setOrder`, `setSortBy`, `updateFilters`) reset `filters.offset` through one helper, `resetPagination`, so a new sort never keeps a stale page.
 

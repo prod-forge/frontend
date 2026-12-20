@@ -223,6 +223,34 @@ describe('todos slice — fetchMoreTodos', () => {
   };
 
   describe('negative cases', () => {
+    const page = { ...defaultFilters, offset: 1 };
+    const lateResponses = [
+      ['success', fetchMoreTodos.fulfilled(nextPage, 'page', page)],
+      ['failure', fetchMoreTodos.rejected(new Error('Network error'), 'page', page)],
+    ] as const;
+
+    it.each(lateResponses)('ignores a late page %s after a new search', (_, action) => {
+      const store = makeTodosStore([todoA], 3);
+      store.dispatch(fetchMoreTodos.pending('page', page));
+      store.dispatch(fetchTodos.pending('search', { ...defaultFilters, query: 'banana' }));
+      const searching = store.getState().todos;
+
+      store.dispatch(action);
+
+      expect(store.getState().todos).toBe(searching);
+    });
+
+    it.each(lateResponses)('ignores a late page %s after logout', (_, action) => {
+      const store = makeTodosStore([todoA], 3);
+      store.dispatch(fetchMoreTodos.pending('page', page));
+      store.dispatch(logout());
+      const signedOut = store.getState().todos;
+
+      store.dispatch(action);
+
+      expect(store.getState().todos).toBe(signedOut);
+    });
+
     it('keeps loaded items and sets status to error when rejected', async () => {
       vi.mocked(todosApi.getAll).mockRejectedValueOnce(new Error('Network error'));
       const store = makeTodosStore([todoA], 3);
