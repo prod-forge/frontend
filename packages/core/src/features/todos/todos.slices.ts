@@ -241,8 +241,12 @@ const todosSlice = createSlice({
       })
       .addCase(addTodo.rejected, (state, action) => {
         const tempId = `${TEMP_ID_PREFIX}${action.meta.requestId}`;
-        state.items = state.items.filter((t) => t.id !== tempId);
-        state.total -= 1;
+        const index = state.items.findIndex((t) => t.id === tempId);
+
+        if (index !== -1) {
+          state.items.splice(index, 1);
+          state.total -= 1;
+        }
       })
 
       // deleteTodo — optimistic: remove on pending, restore on rejected
