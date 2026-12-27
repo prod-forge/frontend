@@ -548,6 +548,96 @@ describe('todos slice — deleteTodo', () => {
       expect(state.nextOffset).toBe(2);
     });
 
+    it('does not duplicate or increment total when rejected after fetchTodos returns the todo', () => {
+      const store = makeTodosStore([todoA, todoB], 2, 1);
+
+      store.dispatch(deleteTodo.pending('del-1', todoA.id));
+      store.dispatch(fetchTodos.pending('fetch-1', defaultFilters));
+      store.dispatch(
+        fetchTodos.fulfilled(
+          { data: [todoA, todoB], meta: { completed: 1, limit: 10, offset: 0, total: 2 } },
+          'fetch-1',
+          defaultFilters,
+        ),
+      );
+      store.dispatch(deleteTodo.rejected(new Error('fail'), 'del-1', todoA.id));
+
+      const state = store.getState().todos;
+      expect(state.items).toEqual([todoA, todoB]);
+      expect(state.total).toBe(2);
+      expect(state.completed).toBe(1);
+      expect(state._pendingDeletes).toEqual({});
+    });
+
+    it('does not reinsert the todo when rejected after fetchTodos loads another page', () => {
+      const todoC: Todo = { completed: false, description: 'desc-c', id: 'c', title: 'Cherry' };
+      const nextPageFilters: TodoFilters = { ...defaultFilters, offset: 1 };
+      const store = makeTodosStore([todoA, todoB], 2, 1);
+
+      store.dispatch(deleteTodo.pending('del-2', todoA.id));
+      store.dispatch(fetchTodos.pending('fetch-2', nextPageFilters));
+      store.dispatch(
+        fetchTodos.fulfilled(
+          { data: [todoC], meta: { completed: 0, limit: 10, offset: 1, total: 3 } },
+          'fetch-2',
+          nextPageFilters,
+        ),
+      );
+      store.dispatch(deleteTodo.rejected(new Error('fail'), 'del-2', todoA.id));
+
+      const state = store.getState().todos;
+      expect(state.items).toEqual([todoC]);
+      expect(state.total).toBe(3);
+      expect(state.completed).toBe(0);
+      expect(state._pendingDeletes).toEqual({});
+    });
+
+    it('does not roll back when rejected after fetchMoreTodos refreshes the list', () => {
+      const todoC: Todo = { completed: false, description: 'desc-c', id: 'c', title: 'Cherry' };
+      const nextPageFilters: TodoFilters = { ...defaultFilters, offset: 1 };
+      const store = makeTodosStore([todoA, todoB], 2, 1);
+
+      store.dispatch(deleteTodo.pending('del-3', todoA.id));
+      store.dispatch(fetchMoreTodos.pending('more-1', nextPageFilters));
+      store.dispatch(
+        fetchMoreTodos.fulfilled(
+          { data: [todoC], meta: { completed: 1, limit: 10, offset: 1, total: 3 } },
+          'more-1',
+          nextPageFilters,
+        ),
+      );
+      store.dispatch(deleteTodo.rejected(new Error('fail'), 'del-3', todoA.id));
+
+      const state = store.getState().todos;
+      expect(state.items).toEqual([todoB, todoC]);
+      expect(state.total).toBe(3);
+      expect(state.completed).toBe(1);
+      expect(state._pendingDeletes).toEqual({});
+    });
+
+    it('still rolls back when an in-between fetchTodos is stale or fails', () => {
+      const store = makeTodosStore([todoA, todoB], 2, 1);
+
+      store.dispatch(deleteTodo.pending('del-4', todoA.id));
+      store.dispatch(fetchTodos.pending('fetch-old', defaultFilters));
+      store.dispatch(fetchTodos.pending('fetch-new', defaultFilters));
+      store.dispatch(
+        fetchTodos.fulfilled(
+          { data: [todoB], meta: { completed: 1, limit: 10, offset: 0, total: 1 } },
+          'fetch-old',
+          defaultFilters,
+        ),
+      );
+      store.dispatch(fetchTodos.rejected(new Error('network'), 'fetch-new', defaultFilters));
+      store.dispatch(deleteTodo.rejected(new Error('fail'), 'del-4', todoA.id));
+
+      const state = store.getState().todos;
+      expect(state.items).toEqual([todoA, todoB]);
+      expect(state.total).toBe(2);
+      expect(state.completed).toBe(1);
+      expect(state._pendingDeletes).toEqual({});
+    });
+
     it('restores the completed count when deleting a completed item is rejected', async () => {
       vi.mocked(todosApi.delete).mockRejectedValueOnce(new Error('fail'));
       const store = makeTodosStore([todoA, todoB], 2, 1);

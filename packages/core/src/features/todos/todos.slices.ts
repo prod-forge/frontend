@@ -168,6 +168,8 @@ const todosSlice = createSlice({
         // an older request answering late (or one started before logout) must not overwrite the list
         if (action.meta.requestId !== state._fetchTodosRequestId) return;
 
+        // pending delete snapshots belong to the replaced list; rolling them back would duplicate items or corrupt counts
+        state._pendingDeletes = {};
         state.status = 'idle';
         state.items = action.payload.data;
         state.nextOffset = action.meta.arg.offset + action.payload.data.length;
@@ -188,6 +190,8 @@ const todosSlice = createSlice({
       .addCase(fetchMoreTodos.fulfilled, (state, action) => {
         if (action.meta.requestId !== state._fetchTodosRequestId) return;
 
+        // pending delete snapshots belong to the pre-refetch list; rolling them back would duplicate items or corrupt counts
+        state._pendingDeletes = {};
         state.status = 'idle';
         const loadedIds = new Set(state.items.map((t) => t.id));
         state.items.push(...action.payload.data.filter((t) => !loadedIds.has(t.id)));
