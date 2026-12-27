@@ -94,7 +94,7 @@ The other mutations need a snapshot:
 
 | Thunk        | pending                                          | rejected                                        |
 | ------------ | ------------------------------------------------ | ----------------------------------------------- |
-| `addTodo`    | prepend an item with id `optimistic-<requestId>` | remove the item with that id, decrement `total` |
+| `addTodo`    | prepend an item with id `optimistic-<requestId>` | if found, remove the item and decrement `total` |
 | `deleteTodo` | remove the item, store `{ index, item }`         | insert the item back at its old index           |
 | `updateTodo` | apply new title/description, store the old       | restore the stored title/description            |
 

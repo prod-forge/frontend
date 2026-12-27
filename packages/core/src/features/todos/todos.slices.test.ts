@@ -315,6 +315,34 @@ describe('todos slice — fetchMoreTodos', () => {
 
 describe('todos slice — fetchTodoById', () => {
   describe('negative cases', () => {
+    const lateResponses = [
+      fetchTodoById.fulfilled(todoA, 'older', todoA.id),
+      fetchTodoById.rejected(new Error('Network error'), 'older', todoA.id),
+    ];
+
+    it.each(lateResponses)('ignores an older $type after opening another todo', (response) => {
+      const store = makeTodosStore();
+
+      store.dispatch(fetchTodoById.pending('older', todoA.id));
+      store.dispatch(fetchTodoById.pending('newer', todoB.id));
+      store.dispatch(fetchTodoById.fulfilled(todoB, 'newer', todoB.id));
+      store.dispatch(response);
+
+      expect(store.getState().todos.currentTodo).toEqual(todoB);
+      expect(store.getState().todos.currentTodoStatus).toBe('idle');
+    });
+
+    it.each(lateResponses)('ignores $type after logout', (response) => {
+      const store = makeTodosStore();
+
+      store.dispatch(fetchTodoById.pending('older', todoA.id));
+      store.dispatch(logout());
+      store.dispatch(response);
+
+      expect(store.getState().todos.currentTodo).toBeNull();
+      expect(store.getState().todos.currentTodoStatus).toBe('idle');
+    });
+
     it('sets currentTodoStatus to error for non-404 failures', async () => {
       vi.mocked(todosApi.getOne).mockRejectedValueOnce(new Error('Network error'));
       const store = makeTodosStore();
@@ -404,6 +432,39 @@ describe('todos slice — addTodo', () => {
       const state = store.getState().todos;
       expect(state.items).toEqual([todoA]);
       expect(state.total).toBe(1);
+    });
+
+    it('does not decrement total on rejection after fetchTodos replaces the list', () => {
+      const store = makeTodosStore([todoA], 1);
+      const arg = { description: 'd', title: 't' };
+
+      store.dispatch(addTodo.pending('add-1', arg));
+      store.dispatch(fetchTodos.pending('fetch-1', defaultFilters));
+      store.dispatch(
+        fetchTodos.fulfilled(
+          { data: [todoB], meta: { completed: 1, limit: 10, offset: 0, total: 1 } },
+          'fetch-1',
+          defaultFilters,
+        ),
+      );
+      store.dispatch(addTodo.rejected(new Error('fail'), 'add-1', arg));
+
+      const state = store.getState().todos;
+      expect(state.items).toEqual([todoB]);
+      expect(state.total).toBe(1);
+    });
+
+    it('does not decrement total on rejection after logout resets state', () => {
+      const store = makeTodosStore([todoA], 1);
+      const arg = { description: 'd', title: 't' };
+
+      store.dispatch(addTodo.pending('add-2', arg));
+      store.dispatch(logout());
+      store.dispatch(addTodo.rejected(new Error('fail'), 'add-2', arg));
+
+      const state = store.getState().todos;
+      expect(state.items).toEqual([]);
+      expect(state.total).toBe(0);
     });
   });
 

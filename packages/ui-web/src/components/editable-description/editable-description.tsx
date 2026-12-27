@@ -70,7 +70,7 @@ export const EditableDescription = ({ maxLength, onSubmit, schema, value }: Prop
       </p>
       <button
         aria-label="Edit description"
-        className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent text-fg-muted opacity-0 transition duration-fast outline-none hover:border-line hover:bg-page-soft hover:text-fg group-hover/description:opacity-100 focus-visible:border-brand focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2"
+        className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent text-fg-muted opacity-0 transition duration-fast outline-none hover:border-line hover:bg-page-soft hover:text-fg group-hover/description:opacity-100 focus-visible:border-brand focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 [@media(hover:none)]:opacity-100"
         onClick={startEditing}
         type="button"
       >
