@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.1](https://github.com/prod-forge/frontend/compare/v1.2.0...v1.2.1) (2026-12-27)
+
+### Bug Fixes
+
+- **core:** decrement total only when removing a failed optimistic todo ([#72](https://github.com/prod-forge/frontend/issues/72)) ([a96482f](https://github.com/prod-forge/frontend/commit/a96482fdaa55b7c5e1782a06bea3ee23536ac876)), closes [#67](https://github.com/prod-forge/frontend/issues/67)
+- **core:** ignore stale todo detail responses after navigation or logout ([#74](https://github.com/prod-forge/frontend/issues/74)) ([3a32805](https://github.com/prod-forge/frontend/commit/3a3280568a3336cabab24fd6f5855dda0ee60ca8)), closes [#66](https://github.com/prod-forge/frontend/issues/66)
+- **core:** ignore stale todo pages after a new search or logout ([#76](https://github.com/prod-forge/frontend/issues/76)) ([5f084ab](https://github.com/prod-forge/frontend/commit/5f084ab96c87dbf5ba0e090f0912c74588f2dd30)), closes [#65](https://github.com/prod-forge/frontend/issues/65)
+- **ui-web:** persist theme in localStorage only after user toggle ([#73](https://github.com/prod-forge/frontend/issues/73)) ([ba634c7](https://github.com/prod-forge/frontend/commit/ba634c743f5faf308a3ac13aa5667462a4f1aeaf)), closes [#71](https://github.com/prod-forge/frontend/issues/71)
+- **ui-web:** show edit buttons on touch screens ([#75](https://github.com/prod-forge/frontend/issues/75)) ([f2c7124](https://github.com/prod-forge/frontend/commit/f2c7124abd05dffee7ce411afbe99cff338b51c4)), closes [#70](https://github.com/prod-forge/frontend/issues/70)
+
 # [1.2.0](https://github.com/prod-forge/frontend/compare/v1.1.0...v1.2.0) (2026-12-12)
 
 ### Bug Fixes
