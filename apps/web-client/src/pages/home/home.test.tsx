@@ -1,9 +1,9 @@
 import type { TodoFilters, TodosResponse } from '@prod-forge-todolist-frontend/core';
 
-import { authReducer, sessionRestored, todosApi, todosReducer } from '@prod-forge-todolist-frontend/core';
+import { authReducer, sessionRestored, setOffset, todosApi, todosReducer } from '@prod-forge-todolist-frontend/core';
 import { applyTodosQuery, todos } from '@prod-forge-todolist-frontend/test-data';
 import { configureStore } from '@reduxjs/toolkit';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -570,6 +570,137 @@ describe('<Home /> page — delete from the list', () => {
       await user.click(within(dialog).getByRole('button', { name: /^delete$/i }));
 
       await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(10));
+    });
+
+    it('refetches with the current search query when search changes while delete is pending', async () => {
+      const user = userEvent.setup();
+      let serverTodos = [...todos];
+      let resolveDelete: (() => void) | undefined;
+
+      vi.mocked(todosApi.getAll).mockImplementation((filters) => applyFiltersTo(serverTodos, filters));
+      vi.mocked(todosApi.delete).mockImplementation(
+        (id) =>
+          new Promise<void>((resolve) => {
+            resolveDelete = (): void => {
+              serverTodos = serverTodos.filter((t) => t.id !== id);
+              resolve();
+            };
+          }),
+      );
+
+      await renderHome();
+
+      const dialog = await openDeleteConfirmation(user);
+      await user.click(within(dialog).getByRole('button', { name: /^delete$/i }));
+
+      await user.type(screen.getByRole('searchbox'), 'storybook');
+      await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+
+      const callsBeforeResolve = vi.mocked(todosApi.getAll).mock.calls.length;
+
+      await act(async () => {
+        resolveDelete?.();
+        await Promise.resolve();
+      });
+
+      await waitFor(() => expect(vi.mocked(todosApi.getAll).mock.calls.length).toBeGreaterThan(callsBeforeResolve));
+
+      const lastCallFilters = vi.mocked(todosApi.getAll).mock.calls.at(-1)?.[0];
+      expect(lastCallFilters?.query).toBe('storybook');
+
+      const cards = screen.getAllByRole('article');
+      expect(cards).toHaveLength(1);
+      expect(within(cards[0]).getByRole('link', { name: 'Storybook integration' })).toBeInTheDocument();
+    });
+
+    it('refetches with the current sort order when order changes while delete is pending', async () => {
+      const user = userEvent.setup();
+      let serverTodos = [...todos];
+      let resolveDelete: (() => void) | undefined;
+
+      vi.mocked(todosApi.getAll).mockImplementation((filters) => applyFiltersTo(serverTodos, filters));
+      vi.mocked(todosApi.delete).mockImplementation(
+        (id) =>
+          new Promise<void>((resolve) => {
+            resolveDelete = (): void => {
+              serverTodos = serverTodos.filter((t) => t.id !== id);
+              resolve();
+            };
+          }),
+      );
+
+      await renderHome();
+
+      const dialog = await openDeleteConfirmation(user);
+      await user.click(within(dialog).getByRole('button', { name: /^delete$/i }));
+
+      await user.click(screen.getByRole('button', { name: /filters/i }));
+      await user.selectOptions(screen.getByLabelText('Order'), 'desc');
+
+      const callsBeforeResolve = vi.mocked(todosApi.getAll).mock.calls.length;
+
+      await act(async () => {
+        resolveDelete?.();
+        await Promise.resolve();
+      });
+
+      await waitFor(() => expect(vi.mocked(todosApi.getAll).mock.calls.length).toBeGreaterThan(callsBeforeResolve));
+
+      const lastCallFilters = vi.mocked(todosApi.getAll).mock.calls.at(-1)?.[0];
+      expect(lastCallFilters?.order).toBe('desc');
+    });
+
+    it('uses current store filters when moving off the last item on page 2 while delete is pending', async () => {
+      const user = userEvent.setup();
+      let serverTodos = todos.slice(0, 11);
+      let resolveDelete: (() => void) | undefined;
+
+      vi.mocked(todosApi.getAll).mockImplementation((filters) => applyFiltersTo(serverTodos, filters));
+      vi.mocked(todosApi.delete).mockImplementation(
+        (id) =>
+          new Promise<void>((resolve) => {
+            resolveDelete = (): void => {
+              serverTodos = serverTodos.filter((t) => t.id !== id);
+              resolve();
+            };
+          }),
+      );
+
+      const store = configureStore({ reducer: { auth: authReducer, todos: todosReducer } });
+      store.dispatch(sessionRestored({ token: 'test-token', user: { email: 'a@b.com' } }));
+
+      render(
+        <Provider store={store}>
+          <MemoryRouter>
+            <Home />
+          </MemoryRouter>
+        </Provider>,
+      );
+
+      await screen.findAllByRole('article');
+      await user.click(screen.getByRole('button', { name: 'Page 2' }));
+      await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
+
+      const dialog = await openDeleteConfirmation(user);
+      await user.click(within(dialog).getByRole('button', { name: /^delete$/i }));
+
+      act(() => {
+        store.dispatch(setOffset(0));
+      });
+      await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(10));
+
+      const callsBeforeResolve = vi.mocked(todosApi.getAll).mock.calls.length;
+
+      await act(async () => {
+        resolveDelete?.();
+        await Promise.resolve();
+      });
+
+      await waitFor(() => expect(vi.mocked(todosApi.getAll).mock.calls.length).toBeGreaterThan(callsBeforeResolve));
+
+      const lastCallFilters = vi.mocked(todosApi.getAll).mock.calls.at(-1)?.[0];
+      expect(lastCallFilters?.offset).toBe(0);
+      expect(screen.getAllByRole('article')).toHaveLength(10);
     });
   });
 });

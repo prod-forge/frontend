@@ -1,4 +1,4 @@
-import type { LimitValue } from '@prod-forge-todolist-frontend/core';
+import type { LimitValue, RootState } from '@prod-forge-todolist-frontend/core';
 import type { TodoFormValues } from '@prod-forge-todolist-frontend/ui-web';
 import type { ReactNode } from 'react';
 
@@ -42,12 +42,14 @@ import {
   TodoList,
 } from '@prod-forge-todolist-frontend/ui-web';
 import { useEffect, useState } from 'react';
+import { useStore } from 'react-redux';
 import { Link } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '../../hooks/redux/redux';
 
 export const Home = (): ReactNode => {
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
 
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const user = useAppSelector(selectAuthUser);
@@ -93,16 +95,27 @@ export const Home = (): ReactNode => {
     }
 
     const wasLastOnPage = todos.length === 1;
+    const offsetAtSubmit = filters.offset;
+    const limitAtSubmit = filters.limit;
+    const queryAtSubmit = filters.query;
 
     void dispatch(deleteTodo(id)).then((result) => {
       if (!deleteTodo.fulfilled.match(result)) {
         return;
       }
 
-      if (wasLastOnPage && filters.offset > 0) {
-        dispatch(setOffset(Math.max(0, filters.offset - filters.limit)));
+      // Read the filters as they are now, not as they were at confirm time:
+      // the search, sort order or page may have changed while the request was in flight.
+      const currentFilters = selectFilters(store.getState());
+      const isSamePage =
+        currentFilters.offset === offsetAtSubmit &&
+        currentFilters.limit === limitAtSubmit &&
+        currentFilters.query === queryAtSubmit;
+
+      if (wasLastOnPage && isSamePage && currentFilters.offset > 0) {
+        dispatch(setOffset(Math.max(0, currentFilters.offset - currentFilters.limit)));
       } else {
-        void dispatch(fetchTodos(filters));
+        void dispatch(fetchTodos(currentFilters));
       }
     });
   };
