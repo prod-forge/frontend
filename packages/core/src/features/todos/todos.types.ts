@@ -17,6 +17,8 @@ export type TodoFilters = {
 };
 
 export type TodosState = {
+  /** @internal requestId of the latest fetchTodoById; logout invalidates pending responses */
+  _fetchTodoByIdRequestId?: string;
   /** @internal requestId of the latest fetchTodos; responses to older requests are dropped */
   _fetchTodosRequestId?: string;
   /** @internal rollback data for in-flight deletes keyed by requestId */
