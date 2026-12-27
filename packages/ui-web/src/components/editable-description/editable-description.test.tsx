@@ -135,6 +135,16 @@ describe('EditableDescription', () => {
       expect(screen.getByRole('button', { name: /edit description/i })).toBeInTheDocument();
     });
 
+    it('keeps the edit button visible on devices without hover while preserving hover and focus visibility', () => {
+      renderDescription();
+
+      const button = screen.getByRole('button', { name: /edit description/i });
+      expect(button).toHaveClass('opacity-0');
+      expect(button).toHaveClass('group-hover/description:opacity-100');
+      expect(button).toHaveClass('focus-visible:opacity-100');
+      expect(button).toHaveClass('[@media(hover:none)]:opacity-100');
+    });
+
     it('switches to a textarea when the edit button is clicked', async () => {
       const user = userEvent.setup();
       renderDescription();

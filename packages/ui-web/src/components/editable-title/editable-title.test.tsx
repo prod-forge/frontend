@@ -139,6 +139,16 @@ describe('EditableTitle', () => {
       expect(screen.getByRole('button', { name: /edit title/i })).toBeInTheDocument();
     });
 
+    it('keeps the edit button visible on devices without hover while preserving hover and focus visibility', () => {
+      renderTitle();
+
+      const button = screen.getByRole('button', { name: /edit title/i });
+      expect(button).toHaveClass('opacity-0');
+      expect(button).toHaveClass('group-hover/title:opacity-100');
+      expect(button).toHaveClass('focus-visible:opacity-100');
+      expect(button).toHaveClass('[@media(hover:none)]:opacity-100');
+    });
+
     it('switches to an input when the edit button is clicked', async () => {
       const user = userEvent.setup();
       renderTitle();
