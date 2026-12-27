@@ -181,10 +181,13 @@ const todosSlice = createSlice({
       })
 
       // fetchMoreTodos
-      .addCase(fetchMoreTodos.pending, (state) => {
+      .addCase(fetchMoreTodos.pending, (state, action) => {
+        state._fetchTodosRequestId = action.meta.requestId;
         state.status = 'loading';
       })
       .addCase(fetchMoreTodos.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state._fetchTodosRequestId) return;
+
         state.status = 'idle';
         const loadedIds = new Set(state.items.map((t) => t.id));
         state.items.push(...action.payload.data.filter((t) => !loadedIds.has(t.id)));
@@ -192,7 +195,9 @@ const todosSlice = createSlice({
         state.total = action.payload.meta.total;
         state.completed = action.payload.meta.completed;
       })
-      .addCase(fetchMoreTodos.rejected, (state) => {
+      .addCase(fetchMoreTodos.rejected, (state, action) => {
+        if (action.meta.requestId !== state._fetchTodosRequestId) return;
+
         state.status = 'error';
       })
       // fetchTodoById
